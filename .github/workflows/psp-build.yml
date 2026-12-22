@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate corpus and voice builder
+      - name: Validate source and corpus
         run: |
           python3 tools/check_corpus.py
-          python3 -m py_compile tools/build_voice.py
+          python3 -m py_compile tools/build_voice.py tools/check_corpus.py
       - name: Build EBOOT.PBP with PSPSDK
         run: |
           docker run --rm \
@@ -23,7 +23,24 @@ jobs:
             -w /src \
             pspdev/pspdev:latest \
             sh -c 'export PSPDEV=/usr/local/pspdev; export PATH=/usr/local/pspdev/bin:$PATH; make clean && make'
-      - name: Upload EBOOT
+      - name: Generate offline Russian voice bank
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng
+          python3 tools/build_voice.py --corpus data/corpus_ru.txt --output data/voice
+      - name: Package PSP installation
+        run: |
+          mkdir -p dist/BREDOGEN/data
+          cp EBOOT.PBP dist/BREDOGEN/
+          cp data/corpus_ru.txt dist/BREDOGEN/data/
+          cp -R data/voice dist/BREDOGEN/data/
+          cd dist && zip -qr ../BREDOGEN-PSP.zip BREDOGEN
+      - name: Upload install package
+        uses: actions/upload-artifact@v4
+        with:
+          name: BREDOGEN-PSP-install
+          path: BREDOGEN-PSP.zip
+      - name: Upload standalone EBOOT
         uses: actions/upload-artifact@v4
         with:
           name: BREDOGEN-EBOOT
