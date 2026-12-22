@@ -24,6 +24,7 @@ static int glitchesOn = 1;
 static int exiting = 0;
 static int audioChannel = -1;
 
+static unsigned int rnd();
 static unsigned int *framebuffer = 0;
 static const int FB_STRIDE = 512;
 static const int SCREEN_W = 480;
