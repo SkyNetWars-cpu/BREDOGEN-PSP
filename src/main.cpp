@@ -233,25 +233,70 @@ static void drawFrame(const char *line, int phase) {
     framebuffer = oldFront;
 }
 int main() {
-    initRenderer(); sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_DIGITAL);
-    seedRandom(); loadCorpus();
+    // Diagnostic renderer: use the PSPSDK's proven debug framebuffer path.
+    // This deliberately bypasses our custom double-buffer code until startup is verified.
+    pspDebugScreenInit();
+    pspDebugScreenSetBackColor(0xFF03040A);
+    pspDebugScreenSetTextColor(0xFFE0E5EF);
+    pspDebugScreenClear();
+    pspDebugScreenPrintf("BREDOGEN / PSP STARTUP TEST\\n");
+    pspDebugScreenPrintf("==========================\\n");
+    pspDebugScreenPrintf("DISPLAY: PSPSDK DEBUG SCREEN OK\\n");
+
+    sceCtrlSetSamplingCycle(0);
+    sceCtrlSetSamplingMode(PSP_CTRL_MODE_DIGITAL);
+    seedRandom();
+
+    pspDebugScreenPrintf("CORPUS: loading...\\n");
+    loadCorpus();
+    pspDebugScreenPrintf("CORPUS TOKENS: %d\\n", tokenCount);
+
     audioChannel = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 2048, PSP_AUDIO_FORMAT_MONO);
-    int phase=0;
+    pspDebugScreenPrintf("AUDIO CHANNEL: %d\\n", audioChannel);
+
     if (tokenCount < 4) {
-        drawText("КОРПУС НЕ НАЙДЕН",20,120,220,0xFFFFFFFF,2,0);
-        sceDisplayWaitVblankStart();
-        sceDisplaySetFrameBuf(framebuffer,FB_STRIDE,PSP_DISPLAY_PIXEL_FORMAT_8888,PSP_DISPLAY_SETBUF_NEXTVSYNC);
-        sceKernelDelayThread(3000000); sceKernelExitGame();
+        pspDebugScreenPrintf("\\nERROR: corpus missing or unreadable.\\n");
+        pspDebugScreenPrintf("Expected: ms0:/PSP/GAME/BREDOGEN/data/corpus_ru.txt\\n");
+        sceKernelDelayThread(10000000);
+        sceKernelExitGame();
+        return 0;
     }
+
+    pspDebugScreenPrintf("MARKOV: ready\\n");
+    pspDebugScreenPrintf("VOICE: %s\\n", audioChannel >= 0 ? "ready" : "unavailable");
+    pspDebugScreenPrintf("\\nSTART = exit | CROSS = voice | SQUARE = glitches\\n");
+
+    int phase = 0;
     while (!exiting) {
-        SceCtrlData pad; sceCtrlReadBufferPositive(&pad,1);
+        SceCtrlData pad;
+        sceCtrlReadBufferPositive(&pad, 1);
         if (pad.Buttons & PSP_CTRL_START) break;
-        if (pad.Buttons & PSP_CTRL_CROSS) { voiceOn=!voiceOn; sceKernelDelayThread(220000); }
-        if (pad.Buttons & PSP_CTRL_SQUARE) { glitchesOn=!glitchesOn; sceKernelDelayThread(220000); }
-        char line[1024]; generate(line,sizeof(line)); drawFrame(line,phase++);
+        if (pad.Buttons & PSP_CTRL_CROSS) {
+            voiceOn = !voiceOn;
+            sceKernelDelayThread(220000);
+        }
+        if (pad.Buttons & PSP_CTRL_SQUARE) {
+            glitchesOn = !glitchesOn;
+            sceKernelDelayThread(220000);
+        }
+
+        char line[1024];
+        generate(line, sizeof(line));
+        pspDebugScreenClear();
+        pspDebugScreenPrintf("BREDOGEN / STARTUP TEST\\n");
+        pspDebugScreenPrintf("DISPLAY: PSPSDK\\n");
+        pspDebugScreenPrintf("TOKENS: %d | PHRASE: %d BYTES\\n", tokenCount, (int)strlen(line));
+        pspDebugScreenPrintf("VOICE: %s | GLITCH: %s\\n\\n",
+                             voiceOn ? "ON" : "OFF", glitchesOn ? "ON" : "OFF");
+        pspDebugScreenPrintf("TEXT GENERATED. AUDIO PLAYBACK FOLLOWS.\\n");
+        pspDebugScreenPrintf("If this screen stays visible, startup and\\n");
+        pspDebugScreenPrintf("the standard display path are working.\\n");
         speak(line);
+        ++phase;
         sceKernelDelayThread(180000);
     }
+
     if (audioChannel >= 0) sceAudioChRelease(audioChannel);
-    sceKernelExitGame(); return 0;
+    sceKernelExitGame();
+    return 0;
 }
