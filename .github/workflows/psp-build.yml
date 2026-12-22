@@ -10,16 +10,19 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: pspdev/pspsdk:latest
     steps:
       - uses: actions/checkout@v4
       - name: Validate corpus and voice builder
         run: |
           python3 tools/check_corpus.py
           python3 -m py_compile tools/build_voice.py
-      - name: Build EBOOT.PBP
-        run: make
+      - name: Build EBOOT.PBP with PSPSDK
+        run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}:/src" \
+            -w /src \
+            pspdev/pspsdk:latest \
+            sh -lc "make clean && make"
       - name: Upload EBOOT
         uses: actions/upload-artifact@v4
         with:
