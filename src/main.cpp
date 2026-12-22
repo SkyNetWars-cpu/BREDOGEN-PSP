@@ -1,5 +1,7 @@
 #include <pspkernel.h>
 #include <pspdebug.h>
+#include <pspge.h>
+#include "font_ru.h"
 #include <pspdisplay.h>
 #include <pspctrl.h>
 #include <pspaudio.h>
@@ -21,6 +23,78 @@ static int voiceOn = 1;
 static int glitchesOn = 1;
 static int exiting = 0;
 static int audioChannel = -1;
+
+static unsigned int *framebuffer = 0;
+static const int FB_STRIDE = 512;
+static const int SCREEN_W = 480;
+static const int SCREEN_H = 272;
+static void initRenderer() {
+    sceDisplaySetMode(0, SCREEN_W, SCREEN_H);
+    framebuffer = (unsigned int *)sceGeEdramGetAddr();
+    sceDisplaySetFrameBuf(framebuffer, FB_STRIDE, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+}
+static void putPixel(int x, int y, unsigned int color) {
+    if (framebuffer && x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H)
+        framebuffer[y * FB_STRIDE + x] = color;
+}
+static unsigned int readCodepoint(const unsigned char **p) {
+    const unsigned char *s = *p;
+    if (s[0] < 0x80) { *p = s + 1; return s[0]; }
+    if ((s[0] & 0xE0) == 0xC0 && s[1]) {
+        unsigned int cp=((s[0]&31)<<6)|(s[1]&63); *p=s+2; return cp;
+    }
+    if ((s[0] & 0xF0) == 0xE0 && s[1] && s[2]) {
+        unsigned int cp=((s[0]&15)<<12)|((s[1]&63)<<6)|(s[2]&63); *p=s+3; return cp;
+    }
+    *p=s+1; return '?';
+}
+static void drawGlyph(int x, int y, unsigned int cp, unsigned int color, int scale) {
+    if (cp >= 0x430 && cp <= 0x44F) cp -= 0x20;
+    if (cp == 0x401 || cp == 0x451) cp = 0x415;
+    if (cp >= 0x410 && cp <= 0x42F) {
+        int index=(int)(cp-0x410);
+        for(int row=0;row<7;++row) for(int col=0;col<5;++col)
+            if(FONT_RU[index][row]&(1<<(4-col)))
+                for(int sy=0;sy<scale;++sy) for(int sx=0;sx<scale;++sx)
+                    putPixel(x+col*scale+sx,y+row*scale+sy,color);
+        if (cp == 0x401) {
+            putPixel(x+scale,y-2*scale,color); putPixel(x+3*scale,y-2*scale,color);
+        }
+        return;
+    }
+    if (cp==' ' ) return;
+    if (cp=='.' || cp==',' || cp==':' || cp==';' || cp=='!') {
+        putPixel(x+2*scale,y+6*scale,color);
+        if(cp==',') putPixel(x+scale,y+7*scale,color);
+        if(cp==':' || cp==';') putPixel(x+2*scale,y+2*scale,color);
+        if(cp==';') putPixel(x+scale,y+7*scale,color);
+        if(cp=='!') for(int k=0;k<5*scale;++k) putPixel(x+2*scale,y+k,color);
+        return;
+    }
+    if (cp=='?' ) {
+        const unsigned char q[7]={14,17,1,2,4,0,4};
+        for(int row=0;row<7;++row) for(int col=0;col<5;++col)
+            if(q[row]&(1<<(4-col))) for(int sy=0;sy<scale;++sy) for(int sx=0;sx<scale;++sx)
+                putPixel(x+col*scale+sx,y+row*scale+sy,color);
+        return;
+    }
+    if (cp=='-' || cp==0x2014)
+        for(int col=0;col<5;++col) for(int sx=0;sx<scale;++sx) putPixel(x+col*scale+sx,y+3*scale,color);
+}
+static int drawText(const char *str, int x, int y, int maxY, unsigned int color, int scale, int glitch) {
+    const unsigned char *p=(const unsigned char*)str;
+    int startX=x, advance=6*scale, lineHeight=9*scale;
+    while(*p && y+7*scale<maxY) {
+        unsigned int cp=readCodepoint(&p);
+        if(cp=='\\n') { x=startX; y+=lineHeight; continue; }
+        if(x+5*scale>=SCREEN_W-12) { x=startX; y+=lineHeight; }
+        if(y+7*scale>=maxY) break;
+        if(glitch && rnd()%71==0 && cp!=' ') drawGlyph(x,y,'?',color,scale);
+        else drawGlyph(x,y,cp,color,scale);
+        x+=advance;
+    }
+    return y;
+}
 
 static unsigned int rngState = 0x6D2B79F5;
 static unsigned int rnd() {
@@ -130,37 +204,25 @@ static void speak(const char *line) {
     }
 }
 static void drawFrame(const char *line, int phase) {
-    pspDebugScreenClear();
-    pspDebugScreenSetTextColor(0xFF8A8A8A);
-    pspDebugScreenSetXY(1, 1); pspDebugScreenPrintf("B R E D O G E N   /   DEEP SPACE VOICE");
-    pspDebugScreenSetTextColor(0xFF444444);
-    for (int i=0;i<7;i++) { pspDebugScreenSetXY((rnd()%64), 3+(rnd()%30)); pspDebugScreenPrintf("."); }
-    if (glitchesOn && (phase%5==0)) {
-        pspDebugScreenSetTextColor(0xFF7777FF);
-        pspDebugScreenSetXY(0, 6+(rnd()%20)); pspDebugScreenPrintf("//// SIGNAL DESYNC ////");
+    if (!framebuffer) initRenderer();
+    for (int i=0;i<FB_STRIDE*SCREEN_H;++i) framebuffer[i]=0xFF03040A;
+    for (int i=0;i<18;++i) putPixel(rnd()%SCREEN_W,rnd()%SCREEN_H,(rnd()%3)?0xFF303443:0xFF606A82);
+    drawText("БРЕДОГЕН / ГОЛОС КОСМОСА",18,18,48,0xFF8A9BB8,2,0);
+    if(glitchesOn && phase%5==0) {
+        drawText("СИГНАЛ СБОЙ",18,58,82,0xFF7777FF,2,0);
+        for(int i=0;i<24;++i) putPixel(rnd()%SCREEN_W,88+rnd()%110,0xFF5555FF);
     }
-    pspDebugScreenSetTextColor(0xFFE0E0E0);
-    pspDebugScreenSetXY(2, 12);
-    int col=0, row=12;
-    for (const char *p=line; *p; ++p) {
-        if (glitchesOn && (rnd()%47==0)) {
-            pspDebugScreenSetTextColor(0xFF5555FF);
-            pspDebugScreenPrintf("%c", (rnd()%2)?'#':'?');
-            pspDebugScreenSetTextColor(0xFFE0E0E0);
-        } else pspDebugScreenPrintf("%c", *p);
-        if (++col > 50) { col=0; row++; pspDebugScreenSetXY(2,row); }
-    }
-    pspDebugScreenSetTextColor(0xFF666666);
-    pspDebugScreenSetXY(1, 33);
-    pspDebugScreenPrintf("START: EXIT   CROSS: VOICE %s   SQUARE: GLITCH %s", voiceOn?"ON":"OFF", glitchesOn?"ON":"OFF");
+    drawText(line,18,100,224,0xFFE0E5EF,2,glitchesOn);
+    drawText(voiceOn?"СТАРТ ВЫХОД  КРЕСТ ГОЛОС ВКЛ":"СТАРТ ВЫХОД  КРЕСТ ГОЛОС ВЫКЛ",
+             18,242,270,0xFF777F91,1,0);
     sceDisplayWaitVblankStart();
 }
 int main() {
-    pspDebugScreenInit(); sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_DIGITAL);
+    initRenderer(); sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_DIGITAL);
     seedRandom(); loadCorpus();
     audioChannel = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 2048, PSP_AUDIO_FORMAT_MONO);
     int phase=0;
-    if (tokenCount < 4) { pspDebugScreenPrintf("CORPUS NOT FOUND: data/corpus_ru.txt"); sceKernelDelayThread(3000000); sceKernelExitGame(); }
+    if (tokenCount < 4) { drawText("КОРПУС НЕ НАЙДЕН",20,120,220,0xFFFFFFFF,2,0); sceKernelDelayThread(3000000); sceKernelExitGame(); }
     while (!exiting) {
         SceCtrlData pad; sceCtrlReadBufferPositive(&pad,1);
         if (pad.Buttons & PSP_CTRL_START) break;
