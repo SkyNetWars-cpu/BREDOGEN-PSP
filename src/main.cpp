@@ -52,14 +52,32 @@ static void loadCorpus() {
         while (*p && (unsigned char)*p <= 32) p++;
         if (!*p) break;
         char *start = p; while (*p && (unsigned char)*p > 32) p++;
-        int len = (int)(p-start); if (len > 47) len = 47;
+        int len = (int)(p-start); if (len > 47) {
+            len = 47;
+            // Never cut a UTF-8 code point in the middle.
+            while (len > 0 && (((unsigned char)start[len] & 0xC0) == 0x80)) --len;
+        }
         memcpy(tokens[tokenCount], start, len); tokens[tokenCount][len] = 0;
         cleanToken(tokens[tokenCount]); if (tokens[tokenCount][0]) tokenCount++;
     }
 }
-static int chooseNext(int prev) {
+static int chooseNext(int prevprev, int prev) {
     if (tokenCount < 3) return (int)(rnd() % (tokenCount ? tokenCount : 1));
     int candidates[256], count = 0;
+
+    // Second-order chain: prefer words that followed this exact two-word context.
+    if (prevprev >= 0) {
+        for (int i = 0; i < tokenCount-2; ++i) {
+            if (!strcmp(tokens[i], tokens[prevprev]) &&
+                !strcmp(tokens[i+1], tokens[prev]) && count < 256) {
+                candidates[count++] = i+2;
+            }
+        }
+        if (count) return candidates[rnd() % count];
+    }
+
+    // Back off to a first-order transition when the pair was not observed.
+    count = 0;
     for (int i = 0; i < tokenCount-1; ++i) {
         if (!strcmp(tokens[i], tokens[prev]) && count < 256) candidates[count++] = i+1;
     }
@@ -69,12 +87,16 @@ static int chooseNext(int prev) {
 static void generate(char *out, int cap) {
     out[0] = 0;
     if (tokenCount < 4) { strcpy(out, "СИГНАЛ НЕ НАЙДЕН"); return; }
-    int idx = rnd() % tokenCount, words = 14 + (rnd() % 15);
+    int idx = rnd() % tokenCount, prevprev = -1;
+    int words = 14 + (rnd() % 15);
     for (int i=0; i<words; ++i) {
         char part[56]; strncpy(part, tokens[idx], sizeof(part)-1); part[sizeof(part)-1]=0;
         if (strlen(out) + strlen(part) + 2 >= (size_t)cap) break;
-        if (i) strcat(out, " "); strcat(out, part);
-        idx = chooseNext(idx);
+        if (i) strcat(out, " ");
+        strcat(out, part);
+        int next = chooseNext(prevprev, idx);
+        prevprev = idx;
+        idx = next;
     }
     if (strlen(out)+2 < (size_t)cap) strcat(out, ".");
 }
