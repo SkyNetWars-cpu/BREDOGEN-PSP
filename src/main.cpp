@@ -49,8 +49,8 @@ static unsigned int readCodepoint(const unsigned char **p) {
     *p=s+1; return '?';
 }
 static void drawGlyph(int x, int y, unsigned int cp, unsigned int color, int scale) {
-    if (cp >= 0x430 && cp <= 0x44F) cp -= 0x20;
     int yo = (cp == 0x401 || cp == 0x451);
+    if (cp >= 0x430 && cp <= 0x44F) cp -= 0x20;
     if (yo) cp = 0x415;
     if (cp >= 0x410 && cp <= 0x42F) {
         int index=(int)(cp-0x410);
@@ -87,7 +87,7 @@ static int drawText(const char *str, int x, int y, int maxY, unsigned int color,
     int startX=x, advance=6*scale, lineHeight=9*scale;
     while(*p && y+7*scale<maxY) {
         unsigned int cp=readCodepoint(&p);
-        if(cp=='\\n') { x=startX; y+=lineHeight; continue; }
+        if(cp=='\n') { x=startX; y+=lineHeight; continue; }
         if(x+5*scale>=SCREEN_W-12) { x=startX; y+=lineHeight; }
         if(y+7*scale>=maxY) break;
         if(glitch && rnd()%71==0 && cp!=' ') drawGlyph(x,y,'?',color,scale);
