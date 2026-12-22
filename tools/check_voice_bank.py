@@ -10,7 +10,7 @@ def clean(token):
         token = raw[:47].decode("utf-8", errors="ignore")
     while token and token[-1] in ('.', ',', '!', '?', ':', ';', '"', ' ', ')', ']'):
         token = token[:-1]
-    while token and token[0] in '("[']:
+    while token and token[0] in ('(', '"', '['):
         token = token[1:]
     return token
 
