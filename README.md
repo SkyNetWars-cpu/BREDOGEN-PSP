@@ -13,7 +13,7 @@ An endless Russian-language Markov babble generator for PlayStation Portable.
 
 ## Build
 
-Requires Docker. The GitHub Actions workflow runs the build inside `pspdev/pspsdk:latest`; local builds require PSPSDK and its toolchain.
+Requires Docker. The GitHub Actions workflow runs the build inside `pspdev/pspdev:latest`; local builds require PSPSDK and its toolchain.
 
 ```sh
 make
@@ -40,4 +40,4 @@ Install eSpeak NG and make sure `espeak-ng` is on PATH first. The script produce
 
 ## Status
 
-The source tree and automated build workflow are in active development. A previous workflow attempt failed while GitHub Actions initialized its job container, before compiling any source. The workflow now invokes the PSPSDK image with Docker; the first run using this approach is pending. No successful EBOOT build or PSP hardware/emulator test is claimed yet.
+The source tree and automated build workflow are in active development. A previous workflow attempt failed while GitHub Actions initialized its job container, before compiling any source. The first Docker build attempt exposed an incorrect image name; the workflow now uses the official `pspdev/pspdev:latest` image. A new run is pending. No successful EBOOT build or PSP hardware/emulator test is claimed yet.
