@@ -210,6 +210,7 @@ static void speak(const char *line) {
 static void drawFrame(const char *line, int phase) {
     if (!framebuffer) initRenderer();
     for (int i=0;i<FB_STRIDE*SCREEN_H;++i) framebuffer[i]=0xFF03040A;
+    for (int y=0;y<SCREEN_H;y+=4) for (int x=0;x<SCREEN_W;x+=8) putPixel(x,y,0xFF080A12);
     for (int i=0;i<18;++i) putPixel(rnd()%SCREEN_W,rnd()%SCREEN_H,(rnd()%3)?0xFF303443:0xFF606A82);
     drawText("БРЕДОГЕН / ГОЛОС КОСМОСА",18,18,48,0xFF8A9BB8,2,0);
     if(glitchesOn && phase%5==0) {
@@ -232,7 +233,12 @@ int main() {
     seedRandom(); loadCorpus();
     audioChannel = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 2048, PSP_AUDIO_FORMAT_MONO);
     int phase=0;
-    if (tokenCount < 4) { drawText("КОРПУС НЕ НАЙДЕН",20,120,220,0xFFFFFFFF,2,0); sceKernelDelayThread(3000000); sceKernelExitGame(); }
+    if (tokenCount < 4) {
+        drawText("КОРПУС НЕ НАЙДЕН",20,120,220,0xFFFFFFFF,2,0);
+        sceDisplayWaitVblankStart();
+        sceDisplaySetFrameBuf(framebuffer,FB_STRIDE,PSP_DISPLAY_PIXEL_FORMAT_8888,PSP_DISPLAY_SETBUF_IMMEDIATE);
+        sceKernelDelayThread(3000000); sceKernelExitGame();
+    }
     while (!exiting) {
         SceCtrlData pad; sceCtrlReadBufferPositive(&pad,1);
         if (pad.Buttons & PSP_CTRL_START) break;
