@@ -222,6 +222,8 @@ static void drawFrame(const char *line, int phase) {
     snprintf(status,sizeof(status),"СТАРТ ВЫХОД КРЕСТ ГОЛОС %s КВАДРАТ %s",
              voiceOn?"ВКЛ":"ВЫКЛ",glitchesOn?"ВКЛ":"ВЫКЛ");
     drawText(status,18,242,270,0xFF777F91,1,0);
+    // Make CPU-rendered pixels visible to the display engine before swapping buffers.
+    sceKernelDcacheWritebackRange(framebuffer, FB_STRIDE * SCREEN_H * sizeof(unsigned int));
     sceDisplayWaitVblankStart();
     sceDisplaySetFrameBuf(framebuffer, FB_STRIDE, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
     unsigned int *oldFront = frontBuffer;
@@ -235,6 +237,7 @@ int main() {
     int phase=0;
     if (tokenCount < 4) {
         drawText("КОРПУС НЕ НАЙДЕН",20,120,220,0xFFFFFFFF,2,0);
+        sceKernelDcacheWritebackRange(framebuffer, FB_STRIDE * SCREEN_H * sizeof(unsigned int));
         sceDisplayWaitVblankStart();
         sceDisplaySetFrameBuf(framebuffer,FB_STRIDE,PSP_DISPLAY_PIXEL_FORMAT_8888,PSP_DISPLAY_SETBUF_IMMEDIATE);
         sceKernelDelayThread(3000000); sceKernelExitGame();
