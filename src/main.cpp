@@ -214,8 +214,10 @@ static void drawFrame(const char *line, int phase) {
         for(int i=0;i<24;++i) putPixel(rnd()%SCREEN_W,88+rnd()%110,0xFF5555FF);
     }
     drawText(line,18,100,224,0xFFE0E5EF,2,glitchesOn);
-    drawText(voiceOn?"СТАРТ ВЫХОД КРЕСТ ГОЛОС ВКЛ КВАДРАТ СБОЙ":"СТАРТ ВЫХОД КРЕСТ ГОЛОС ВЫКЛ КВАДРАТ СБОЙ",
-             18,242,270,0xFF777F91,1,0);
+    char status[128];
+    snprintf(status,sizeof(status),"СТАРТ ВЫХОД КРЕСТ ГОЛОС %s КВАДРАТ %s",
+             voiceOn?"ВКЛ":"ВЫКЛ",glitchesOn?"ВКЛ":"ВЫКЛ");
+    drawText(status,18,242,270,0xFF777F91,1,0);
     sceDisplayWaitVblankStart();
 }
 int main() {
