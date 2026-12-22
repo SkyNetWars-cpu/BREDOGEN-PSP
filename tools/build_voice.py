@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build a local Russian word-sample bank using eSpeak NG (desktop preparation step)."""
-import argparse, hashlib, os, re, shutil, struct, subprocess, tempfile, wave
+import argparse, os, re, shutil, struct, subprocess, tempfile, wave
 
 def clean(token):
     # Match the runtime cleanToken() exactly: trim only the same ASCII edge punctuation.
@@ -9,6 +9,9 @@ def clean(token):
         token = token[:-1]
     while token and token[0] in '("[':
         token = token[1:]
+    raw = token.encode('utf-8')
+    if len(raw) > 47:
+        token = raw[:47].decode('utf-8', errors='ignore')
     return token
 
 def fnv1a(data):
