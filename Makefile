@@ -1,7 +1,7 @@
 TARGET = BREDOGEN
 OBJS = src/main.o
 INCDIR =
-CFLAGS = -O2 -G0 -Wall -D_PSP_FW_VERSION=660
+CFLAGS = -O2 -G0 -Wall
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti -std=c++11
 ASFLAGS = $(CFLAGS)
 LIBS = -lstdc++ -lpspdebug -lpspdisplay -lpspctrl -lpspaudio -lpspge -lpspkernel
