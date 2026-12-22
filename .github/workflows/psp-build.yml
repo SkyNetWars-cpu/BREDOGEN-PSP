@@ -22,7 +22,7 @@ jobs:
             -v "${GITHUB_WORKSPACE}:/src" \
             -w /src \
             pspdev/pspdev:latest \
-            sh -lc "make clean && make"
+            sh -c 'export PSPDEV=/usr/local/pspdev; export PATH=/usr/local/pspdev/bin:$PATH; make clean && make'
       - name: Upload EBOOT
         uses: actions/upload-artifact@v4
         with:
