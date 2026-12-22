@@ -6,13 +6,14 @@ An endless Russian-language Markov babble generator for PlayStation Portable.
 
 - Starts generating immediately after launch; no title menu.
 - Minimal black-space presentation with star noise, scanline-like flicker, text corruption and short signal dropouts.
-- Markov chain text generation from the bundled Russian corpus.
+- Second-order Markov generation with first-order fallback, using the bundled Russian corpus.
+- UTF-8-safe token truncation so Cyrillic characters are not split at token boundaries.
 - Offline voice playback assembled from locally generated Russian word samples.
 - `START` exits the application. `CROSS` toggles voice; `SQUARE` toggles visual glitches.
 
 ## Build
 
-Requires PSPSDK and its toolchain.
+Requires Docker. The GitHub Actions workflow runs the build inside `pspdev/pspsdk:latest`; local builds require PSPSDK and its toolchain.
 
 ```sh
 make
@@ -39,4 +40,4 @@ Install eSpeak NG and make sure `espeak-ng` is on PATH first. The script produce
 
 ## Status
 
-This is the first source checkpoint. It is a real PSP homebrew source tree, not a claimed prebuilt EBOOT. Build and hardware/emulator verification are still pending until PSPSDK is available.
+The source tree and automated build workflow are in active development. A previous workflow attempt failed while GitHub Actions initialized its job container, before compiling any source. The workflow now invokes the PSPSDK image with Docker; the first run using this approach is pending. No successful EBOOT build or PSP hardware/emulator test is claimed yet.
