@@ -1,0 +1,27 @@
+name: PSP build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: pspdev/pspsdk:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate corpus and voice builder
+        run: |
+          python3 tools/check_corpus.py
+          python3 -m py_compile tools/build_voice.py
+      - name: Build EBOOT.PBP
+        run: make
+      - name: Upload EBOOT
+        uses: actions/upload-artifact@v4
+        with:
+          name: BREDOGEN-EBOOT
+          path: EBOOT.PBP
