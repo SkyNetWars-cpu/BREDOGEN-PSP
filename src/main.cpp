@@ -26,13 +26,15 @@ static int audioChannel = -1;
 
 static unsigned int rnd();
 static unsigned int *framebuffer = 0;
+static unsigned int *frontBuffer = 0;
 static const int FB_STRIDE = 512;
 static const int SCREEN_W = 480;
 static const int SCREEN_H = 272;
 static void initRenderer() {
     sceDisplaySetMode(0, SCREEN_W, SCREEN_H);
-    framebuffer = (unsigned int *)sceGeEdramGetAddr();
-    sceDisplaySetFrameBuf(framebuffer, FB_STRIDE, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    frontBuffer = (unsigned int *)sceGeEdramGetAddr();
+    framebuffer = frontBuffer + FB_STRIDE * SCREEN_H;
+    sceDisplaySetFrameBuf(frontBuffer, FB_STRIDE, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
 }
 static void putPixel(int x, int y, unsigned int color) {
     if (framebuffer && x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H)
@@ -220,6 +222,10 @@ static void drawFrame(const char *line, int phase) {
              voiceOn?"ВКЛ":"ВЫКЛ",glitchesOn?"ВКЛ":"ВЫКЛ");
     drawText(status,18,242,270,0xFF777F91,1,0);
     sceDisplayWaitVblankStart();
+    sceDisplaySetFrameBuf(framebuffer, FB_STRIDE, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    unsigned int *oldFront = frontBuffer;
+    frontBuffer = framebuffer;
+    framebuffer = oldFront;
 }
 int main() {
     initRenderer(); sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_DIGITAL);
