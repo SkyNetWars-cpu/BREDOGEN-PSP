@@ -50,14 +50,15 @@ static unsigned int readCodepoint(const unsigned char **p) {
 }
 static void drawGlyph(int x, int y, unsigned int cp, unsigned int color, int scale) {
     if (cp >= 0x430 && cp <= 0x44F) cp -= 0x20;
-    if (cp == 0x401 || cp == 0x451) cp = 0x415;
+    int yo = (cp == 0x401 || cp == 0x451);
+    if (yo) cp = 0x415;
     if (cp >= 0x410 && cp <= 0x42F) {
         int index=(int)(cp-0x410);
         for(int row=0;row<7;++row) for(int col=0;col<5;++col)
             if(FONT_RU[index][row]&(1<<(4-col)))
                 for(int sy=0;sy<scale;++sy) for(int sx=0;sx<scale;++sx)
                     putPixel(x+col*scale+sx,y+row*scale+sy,color);
-        if (cp == 0x401) {
+        if (yo) {
             putPixel(x+scale,y-2*scale,color); putPixel(x+3*scale,y-2*scale,color);
         }
         return;
@@ -213,7 +214,7 @@ static void drawFrame(const char *line, int phase) {
         for(int i=0;i<24;++i) putPixel(rnd()%SCREEN_W,88+rnd()%110,0xFF5555FF);
     }
     drawText(line,18,100,224,0xFFE0E5EF,2,glitchesOn);
-    drawText(voiceOn?"СТАРТ ВЫХОД  КРЕСТ ГОЛОС ВКЛ":"СТАРТ ВЫХОД  КРЕСТ ГОЛОС ВЫКЛ",
+    drawText(voiceOn?"СТАРТ ВЫХОД КРЕСТ ГОЛОС ВКЛ КВАДРАТ СБОЙ":"СТАРТ ВЫХОД КРЕСТ ГОЛОС ВЫКЛ КВАДРАТ СБОЙ",
              18,242,270,0xFF777F91,1,0);
     sceDisplayWaitVblankStart();
 }
