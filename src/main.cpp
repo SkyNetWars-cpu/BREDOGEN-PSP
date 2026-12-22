@@ -40,7 +40,7 @@ static void cleanToken(char *s) {
 }
 static unsigned int wordHash(const char *s) {
     unsigned int h = 2166136261u;
-    while (*s) { unsigned char c = (unsigned char)*s++; if (c >= 'A' && c <= 'Z') c += 32; h = (h ^ c) * 16777619u; }
+    while (*s) { unsigned char c = (unsigned char)*s++; h = (h ^ c) * 16777619u; }
     return h;
 }
 static void loadCorpus() {
@@ -72,7 +72,6 @@ static void generate(char *out, int cap) {
     int idx = rnd() % tokenCount, words = 14 + (rnd() % 15);
     for (int i=0; i<words; ++i) {
         char part[56]; strncpy(part, tokens[idx], sizeof(part)-1); part[sizeof(part)-1]=0;
-        if (i == 0 && part[0] >= 'а' && part[0] <= 'я') part[0] -= 32;
         if (strlen(out) + strlen(part) + 2 >= (size_t)cap) break;
         if (i) strcat(out, " "); strcat(out, part);
         idx = chooseNext(idx);
