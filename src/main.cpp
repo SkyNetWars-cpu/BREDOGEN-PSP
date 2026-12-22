@@ -31,10 +31,13 @@ static const int FB_STRIDE = 512;
 static const int SCREEN_W = 480;
 static const int SCREEN_H = 272;
 static void initRenderer() {
-    sceDisplaySetMode(0, SCREEN_W, SCREEN_H);
-    frontBuffer = (unsigned int *)sceGeEdramGetAddr();
+    // The LCD/GE reads physical eDRAM; use its uncached KSEG1 alias for CPU writes.
+    // PSPSDK's own pspDebugScreenInitEx() applies the same 0x40000000 alias.
+    sceDisplaySetMode(PSP_DISPLAY_MODE_LCD, SCREEN_W, SCREEN_H);
+    frontBuffer = (unsigned int *)((unsigned int)sceGeEdramGetAddr() | 0x40000000u);
     framebuffer = frontBuffer + FB_STRIDE * SCREEN_H;
-    sceDisplaySetFrameBuf(frontBuffer, FB_STRIDE, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    sceDisplayWaitVblankStart();
+    sceDisplaySetFrameBuf(frontBuffer, FB_STRIDE, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_NEXTVSYNC);
 }
 static void putPixel(int x, int y, unsigned int color) {
     if (framebuffer && x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H)
@@ -222,10 +225,9 @@ static void drawFrame(const char *line, int phase) {
     snprintf(status,sizeof(status),"СТАРТ ВЫХОД КРЕСТ ГОЛОС %s КВАДРАТ %s",
              voiceOn?"ВКЛ":"ВЫКЛ",glitchesOn?"ВКЛ":"ВЫКЛ");
     drawText(status,18,242,270,0xFF777F91,1,0);
-    // Make CPU-rendered pixels visible to the display engine before swapping buffers.
-    sceKernelDcacheWritebackRange(framebuffer, FB_STRIDE * SCREEN_H * sizeof(unsigned int));
+    // framebuffer is in the uncached eDRAM alias, so no data-cache writeback is needed.
     sceDisplayWaitVblankStart();
-    sceDisplaySetFrameBuf(framebuffer, FB_STRIDE, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    sceDisplaySetFrameBuf(framebuffer, FB_STRIDE, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_NEXTVSYNC);
     unsigned int *oldFront = frontBuffer;
     frontBuffer = framebuffer;
     framebuffer = oldFront;
@@ -237,9 +239,8 @@ int main() {
     int phase=0;
     if (tokenCount < 4) {
         drawText("КОРПУС НЕ НАЙДЕН",20,120,220,0xFFFFFFFF,2,0);
-        sceKernelDcacheWritebackRange(framebuffer, FB_STRIDE * SCREEN_H * sizeof(unsigned int));
         sceDisplayWaitVblankStart();
-        sceDisplaySetFrameBuf(framebuffer,FB_STRIDE,PSP_DISPLAY_PIXEL_FORMAT_8888,PSP_DISPLAY_SETBUF_IMMEDIATE);
+        sceDisplaySetFrameBuf(framebuffer,FB_STRIDE,PSP_DISPLAY_PIXEL_FORMAT_8888,PSP_DISPLAY_SETBUF_NEXTVSYNC);
         sceKernelDelayThread(3000000); sceKernelExitGame();
     }
     while (!exiting) {
