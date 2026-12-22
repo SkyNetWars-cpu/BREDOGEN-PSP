@@ -3,7 +3,13 @@
 import argparse, hashlib, os, re, shutil, struct, subprocess, tempfile, wave
 
 def clean(token):
-    return re.sub(r"^[^\w-]+|[^\w-]+$", "", token, flags=re.UNICODE).lower()
+    # Match the runtime cleanToken() exactly: trim only the same ASCII edge punctuation.
+    token = token.strip()
+    while token and token[-1] in '.,!?:;" )]':
+        token = token[:-1]
+    while token and token[0] in '("[':
+        token = token[1:]
+    return token
 
 def fnv1a(data):
     h = 2166136261
