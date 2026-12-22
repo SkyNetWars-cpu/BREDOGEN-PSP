@@ -1,5 +1,6 @@
 TARGET = BREDOGEN
 OBJS = src/main.o
+src/main.o: src/font_ru.h
 INCDIR =
 CFLAGS = -O2 -G0 -Wall
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti -std=c++11
