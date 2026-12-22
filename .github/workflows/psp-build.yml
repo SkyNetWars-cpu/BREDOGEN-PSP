@@ -15,7 +15,7 @@ jobs:
       - name: Validate source and corpus
         run: |
           python3 tools/check_corpus.py
-          python3 -m py_compile tools/build_voice.py tools/check_corpus.py
+          python3 -m py_compile tools/build_voice.py tools/check_corpus.py tools/check_voice_bank.py
       - name: Build EBOOT.PBP with PSPSDK
         run: |
           docker run --rm \
@@ -28,6 +28,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y espeak-ng
           python3 tools/build_voice.py --corpus data/corpus_ru.txt --output data/voice
+          python3 tools/check_voice_bank.py data/voice
       - name: Package PSP installation
         run: |
           mkdir -p dist/BREDOGEN/data
