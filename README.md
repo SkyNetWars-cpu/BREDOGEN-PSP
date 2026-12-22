@@ -1,36 +1,46 @@
 # BREDOGEN-PSP
 
-An endless Russian-language Markov babble generator for PlayStation Portable.
+An endless Russian-language absurdist text generator and offline voice toy for PlayStation Portable.
 
-## Current direction
+## Runtime
 
-- Starts generating immediately after launch; no title menu.
-- Minimal black-space presentation with star noise, scanline-like flicker, text corruption and short signal dropouts.
-- Second-order Markov generation with first-order fallback, using the bundled Russian corpus.
-- UTF-8-safe token truncation so Cyrillic characters are not split at token boundaries.
-- Offline voice playback assembled from locally generated Russian word samples.
-- `START` exits the application. `CROSS` toggles voice; `SQUARE` toggles visual glitches.
+- Starts generating immediately after launch and continues until `START`.
+- Uses a second-order Markov chain with first-order fallback.
+- Includes a custom 5x7 Cyrillic bitmap font rendered directly to the PSP framebuffer; Russian text no longer depends on the ASCII debug console.
+- Near-black space display with sparse stars, violet signal glitches, and occasional text corruption.
+- Speaks words from a local eSpeak NG Russian male sample bank. Playback is fully offline.
+- `CROSS` toggles voice; `SQUARE` toggles visual glitches.
 
-## Build
+## Build and install
 
-Requires Docker. The GitHub Actions workflow runs the build inside `pspdev/pspdev:latest`; local builds require PSPSDK and its toolchain.
+The GitHub Actions workflow builds `EBOOT.PBP` with the official `pspdev/pspdev:latest` Docker image, generates the Russian word bank using eSpeak NG, and packages a complete install folder.
 
-```sh
-make
+Download the latest **BREDOGEN-PSP-install** artifact from the repository's Actions run. Extract the `BREDOGEN` folder to:
+
+```
+ms0:/PSP/GAME/
 ```
 
-Copy the resulting `EBOOT.PBP` and the `data/` directory to:
-`ms0:/PSP/GAME/BREDOGEN/`
+The resulting layout must be:
 
-## Voice pack
+```
+ms0:/PSP/GAME/BREDOGEN/EBOOT.PBP
+ms0:/PSP/GAME/BREDOGEN/data/corpus_ru.txt
+ms0:/PSP/GAME/BREDOGEN/data/voice/index.tsv
+ms0:/PSP/GAME/BREDOGEN/data/voice/wXXXXXXXX.pcm
+```
 
-The PSP does not provide a general Russian text-to-speech engine. The project therefore uses an offline word-sample bank generated on a desktop with eSpeak NG:
+To build locally, install PSPSDK and run `make`. Generate the voice bank on a desktop with eSpeak NG:
 
 ```sh
 python3 tools/build_voice.py --corpus data/corpus_ru.txt --output data/voice
 ```
 
-Install eSpeak NG and make sure `espeak-ng` is on PATH first. The script produces mono 16-bit PCM samples and an index. The PSP app looks up each generated word by a stable hash and concatenates samples with pauses. This makes newly generated Markov sentences speakable without network access. The voice is intentionally synthetic; it is not the proprietary Acapela/Nikolai voice.
+## Voice notes
+
+The PSP has no built-in general Russian TTS engine. The project generates mono 16-bit 44.1 kHz word samples on a desktop and plays them locally on the PSP. The current voice is eSpeak NG `ru+m3`; it is synthetic and is not Acapela/Nikolai.
+
+The sample builder preserves the exact UTF-8 spelling and byte limit used by the PSP runtime so uppercase and lowercase words resolve to their own correct sample hashes.
 
 ## Controls
 
@@ -38,6 +48,6 @@ Install eSpeak NG and make sure `espeak-ng` is on PATH first. The script produce
 - `CROSS`: voice on/off
 - `SQUARE`: glitch effects on/off
 
-## Status
+## Verification status
 
-The source tree and automated build workflow are in active development. A previous workflow attempt failed while GitHub Actions initialized its job container, before compiling any source. The first Docker build attempt exposed an incorrect image name; the workflow now uses the official `pspdev/pspdev:latest` image. A new run is pending. No successful EBOOT build or PSP hardware/emulator test is claimed yet.
+The PSPSDK build has completed successfully in GitHub Actions and produced an `EBOOT.PBP` artifact. The full installation package now also generates the offline voice bank in CI. Hardware and emulator runtime testing have not yet been performed.
