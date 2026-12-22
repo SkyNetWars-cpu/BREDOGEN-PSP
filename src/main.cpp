@@ -87,12 +87,13 @@ static void playWord(const char *word) {
     while (!feof(f) && !exiting) {
         int n = (int)fread(samples, sizeof(short), 2048, f);
         if (n <= 0) break;
+        if (n < 2048) memset(samples + n, 0, (2048 - n) * sizeof(short));
         sceAudioOutputBlocking(audioChannel, PSP_AUDIO_VOLUME_MAX, samples);
         SceCtrlData pad; sceCtrlReadBufferPositive(&pad, 1);
         if (pad.Buttons & PSP_CTRL_START) exiting = 1;
     }
     fclose(f);
-    short silence[512]; memset(silence, 0, sizeof(silence));
+    short silence[2048]; memset(silence, 0, sizeof(silence));
     if (!exiting) sceAudioOutputBlocking(audioChannel, PSP_AUDIO_VOLUME_MAX, silence);
 }
 static void speak(const char *line) {
