@@ -4,7 +4,7 @@ INCDIR =
 CFLAGS = -O2 -G0 -Wall -D_PSP_FW_VERSION=660
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti -std=c++11
 ASFLAGS = $(CFLAGS)
-LIBS = -lstdc++ -lpspdebug -lpspdisplay -lpspctrl -lpspaudio -lpspkernel
+LIBS = -lstdc++ -lpspdebug -lpspdisplay -lpspctrl -lpspaudio -lpspge -lpspkernel
 BUILD_PRX = 1
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = BREDOGEN - COSMIC VOICE
