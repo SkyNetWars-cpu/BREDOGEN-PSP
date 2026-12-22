@@ -48,7 +48,7 @@ def main():
         for i,word in enumerate(words,1):
             wav=os.path.join(td,"word.wav")
             subprocess.run([exe,"-v",args.voice,"-s",str(args.speed),"-w",wav,word],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-            h=fnv1a(word.lower().encode("utf-8"))
+            h=fnv1a(word.encode("utf-8"))
             name=f"w{h:08X}.pcm"
             convert_wav(wav,os.path.join(args.output,name))
             manifest.append(f"{name}\t{word}")
