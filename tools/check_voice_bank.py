@@ -4,14 +4,14 @@ import pathlib
 import sys
 
 def clean(token):
-    token = token.strip()
-    while token and token[-1] in '.,!?:;" )]':
-        token = token[:-1]
-    while token and token[0] in '("[':
-        token = token[1:]
+    # Runtime truncates to a UTF-8 boundary before applying cleanToken().
     raw = token.encode("utf-8")
     if len(raw) > 47:
         token = raw[:47].decode("utf-8", errors="ignore")
+    while token and token[-1] in '.,!?:;" )]':
+        token = token[:-1]
+    while token and token[0] in '("[']:
+        token = token[1:]
     return token
 
 def fnv1a(data):
